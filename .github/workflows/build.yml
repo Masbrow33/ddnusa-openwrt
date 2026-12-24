@@ -70,10 +70,36 @@ jobs:
           echo "IB=$IB" >> "$GITHUB_ENV"
           du -sh "$IB"
 
+      - name: Validate packages
+        env:
+          PKGS: ${{ inputs.packages }}
+        run: |
+          set -euo pipefail
+          cd "$IB"
+          # kumpulkan semua indeks paket yang dipakai ImageBuilder
+          : > /tmp/available.txt
+          while read -r url; do
+            curl -fsSL -m 60 "$url" 2>/dev/null | grep -oE "^Package: .*" | awk "{print \$2}" >> /tmp/available.txt || true
+          done < <(grep -oE "https://[^ ]+/Packages$" repositories.conf | sort -u)
+          sort -u /tmp/available.txt -o /tmp/available.txt
+          echo "paket tersedia: $(wc -l < /tmp/available.txt)"
+          KEEP=""; DROP=""
+          for p in $PKGS; do
+            if grep -qx "$p" /tmp/available.txt; then
+              KEEP="$KEEP $p"
+            else
+              DROP="$DROP $p"
+            fi
+          done
+          if [ -n "$DROP" ]; then
+            echo "::warning::Paket tidak ada di feed resmi, dilewati:$DROP"
+          fi
+          echo "PKGS=$KEEP" >> "$GITHUB_ENV"
+          echo "dipakai:$KEEP"
+
       - name: Build image
         env:
           PROFILE: ${{ inputs.profile }}
-          PKGS: ${{ inputs.packages }}
           NAME: ${{ inputs.image_name }}
           ROOTFS: ${{ inputs.rootfs_size }}
         run: |
