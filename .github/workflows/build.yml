@@ -70,6 +70,18 @@ jobs:
           echo "IB=$IB" >> "$GITHUB_ENV"
           du -sh "$IB"
 
+      - name: Patch ImageBuilder bug
+        run: |
+          set -euo pipefail
+          cd "$IB"
+          # Bug upstream 24.10.8: dengan IB=1, $(if $(IB),,awk ...) jadi kosong
+          # sehingga menghasilkan "then ;" -> syntax error bash.
+          if grep -q "if \$(IB),,awk -i inplace" include/rootfs.mk; then
+            sed -i "s/\\\$(if \\\$(IB),,awk -i inplace/\$(if \$(IB),true ,awk -i inplace/" include/rootfs.mk
+            echo "rootfs.mk dipatch"
+          fi
+          sed -n "96,97p" include/rootfs.mk
+
       - name: Validate packages
         env:
           PKGS: ${{ inputs.packages }}
