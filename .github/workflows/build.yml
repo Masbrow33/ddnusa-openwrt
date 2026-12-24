@@ -1,0 +1,101 @@
+name: Build OpenWrt Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      owrt_version:
+        description: "OpenWrt release version"
+        default: "24.10.8"
+        required: true
+      target:
+        description: "Target (e.g. armsr/armv8, ramips/mt7621)"
+        default: "armsr/armv8"
+        required: true
+      profile:
+        description: "Profile"
+        default: "generic"
+        required: true
+      packages:
+        description: "Extra packages (space separated)"
+        default: "luci-ssl luci-app-openclash tailscale htop nano curl"
+        required: false
+      image_name:
+        description: "Extra image name suffix"
+        default: "b860h"
+        required: false
+      rootfs_size:
+        description: "Rootfs partition size in MB (empty = default)"
+        default: ""
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Show runner info
+        run: |
+          uname -m
+          nproc
+          df -h /
+
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd build-essential libncurses-dev gawk \
+            git unzip rsync python3 wget ca-certificates file
+
+      - name: Download ImageBuilder
+        env:
+          V: ${{ inputs.owrt_version }}
+          T: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          ARCH=$(uname -m)
+          BASE="https://downloads.openwrt.org/releases/${V}/targets/${T}"
+          FILE=$(curl -fsSL "$BASE/" | grep -oE "openwrt-imagebuilder-${V}-[^\"]*Linux-${ARCH}\.tar\.zst" | head -1)
+          if [ -z "$FILE" ]; then
+            echo "::error::ImageBuilder untuk target ${T} versi ${V} (${ARCH}) tidak ditemukan"
+            curl -fsSL "$BASE/" | grep -oE 'openwrt-imagebuilder[^"<]*' | sort -u
+            exit 1
+          fi
+          echo "Mengunduh: $FILE"
+          curl -fsSL -o ib.tar.zst "$BASE/$FILE"
+          ls -lh ib.tar.zst
+          tar --use-compress-program=unzstd -xf ib.tar.zst
+          IB=$(ls -d openwrt-imagebuilder-*/ | head -1)
+          echo "IB=$IB" >> "$GITHUB_ENV"
+          du -sh "$IB"
+
+      - name: Build image
+        env:
+          PROFILE: ${{ inputs.profile }}
+          PKGS: ${{ inputs.packages }}
+          NAME: ${{ inputs.image_name }}
+          ROOTFS: ${{ inputs.rootfs_size }}
+        run: |
+          set -euo pipefail
+          cd "$IB"
+          ARGS=(image PROFILE="$PROFILE" PACKAGES="$PKGS" EXTRA_IMAGE_NAME="$NAME" BIN_DIR="$PWD/out")
+          if [ -n "$ROOTFS" ]; then
+            ARGS+=(ROOTFS_PARTSIZE="$ROOTFS")
+          fi
+          make "${ARGS[@]}" 2>&1 | tail -40
+          echo "=== hasil build ==="
+          ls -lh out/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-${{ inputs.image_name }}-${{ inputs.owrt_version }}
+          path: |
+            ${{ env.IB }}out/*.img.gz
+            ${{ env.IB }}out/*.itb
+            ${{ env.IB }}out/*.tar.gz
+            ${{ env.IB }}out/*.manifest
+            ${{ env.IB }}out/sha256sums
+          if-no-files-found: error
+          retention-days: 30
