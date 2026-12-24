@@ -76,26 +76,28 @@ jobs:
         run: |
           set -euo pipefail
           cd "$IB"
-          # kumpulkan semua indeks paket yang dipakai ImageBuilder
           : > /tmp/available.txt
+          # ambil URL feed dari repositories.conf (bentuk: src/gz nama URL) lalu tambahkan /Packages
+          awk "/^[[:space:]]*src\/gz/ {print \$3 \"/Packages\"}" repositories.conf | sort -u > /tmp/feeds.txt
+          echo "feed yang dibaca:"
+          cat /tmp/feeds.txt
           while read -r url; do
-            curl -fsSL -m 60 "$url" 2>/dev/null | grep -oE "^Package: .*" | awk "{print \$2}" >> /tmp/available.txt || true
-          done < <(grep -oE "https://[^ ]+/Packages$" repositories.conf | sort -u)
+            [ -z "$url" ] && continue
+            curl -fsSL -m 60 "$url" 2>/dev/null | sed -n "s/^Package: //p" >> /tmp/available.txt || true
+          done < /tmp/feeds.txt
           sort -u /tmp/available.txt -o /tmp/available.txt
           echo "paket tersedia: $(wc -l < /tmp/available.txt)"
           KEEP=""; DROP=""
           for p in $PKGS; do
             if grep -qx "$p" /tmp/available.txt; then
-              KEEP="$KEEP $p"
+              KEEP="${KEEP}${KEEP:+ }$p"
             else
-              DROP="$DROP $p"
+              DROP="${DROP}${DROP:+ }$p"
             fi
           done
-          if [ -n "$DROP" ]; then
-            echo "::warning::Paket tidak ada di feed resmi, dilewati:$DROP"
-          fi
+          [ -n "$DROP" ] && echo "::warning::Paket tidak ada di feed resmi, dilewati: $DROP"
           echo "PKGS=$KEEP" >> "$GITHUB_ENV"
-          echo "dipakai:$KEEP"
+          echo "paket dipakai: ${KEEP:-（tidak ada tambahan）}"
 
       - name: Build image
         env:
@@ -105,7 +107,10 @@ jobs:
         run: |
           set -euo pipefail
           cd "$IB"
-          ARGS=(image PROFILE="$PROFILE" PACKAGES="$PKGS" EXTRA_IMAGE_NAME="$NAME" BIN_DIR="$PWD/out")
+          ARGS=(image PROFILE="$PROFILE" EXTRA_IMAGE_NAME="$NAME" BIN_DIR="$PWD/out")
+          if [ -n "${PKGS:-}" ]; then
+            ARGS+=(PACKAGES="$PKGS")
+          fi
           if [ -n "$ROOTFS" ]; then
             ARGS+=(ROOTFS_PARTSIZE="$ROOTFS")
           fi
