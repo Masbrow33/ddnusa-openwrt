@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           ARCH=$(uname -m)
           BASE="https://downloads.openwrt.org/releases/${V}/targets/${T}"
-          FILE=$(curl -fsSL "$BASE/" | grep -oE "openwrt-imagebuilder-${V}-[^\\"]*Linux-${ARCH}\.tar\.zst" | head -1)
+          FILE=$(curl -fsSL "$BASE/" | grep -oE "openwrt-imagebuilder-${V}-[^\"]*Linux-${ARCH}\.tar\.zst" | head -1)
           if [ -z "$FILE" ]; then
             echo "::error::ImageBuilder untuk target ${T} versi ${V} (${ARCH}) tidak ditemukan"
             curl -fsSL "$BASE/" | grep -oE 'openwrt-imagebuilder[^"<]*' | sort -u
