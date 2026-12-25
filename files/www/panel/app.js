@@ -60,8 +60,8 @@ function render(s) {
   html += card('Umur eMMC', wear.label, wear.note, wear.pct, null, wear.label === '–' ? 'dim' : '');
   html += card('WAN', s.wan.up ? (s.wan.ip || 'tersambung') : 'terputus',
                s.wan.up ? 'proto ' + (s.wan.proto || '-') : 'tidak ada koneksi', null, null, s.wan.up ? '' : 'bad');
-  html += card('Tailscale', s.services.tailscale, s.services.tailscale === 'aktif' ? 'layanan jalan' : 'tidak aktif', null, null, s.services.tailscale === 'aktif' ? '' : 'dim');
-  html += card('OpenClash', s.services.openclash, s.services.openclash === 'aktif' ? 'proxy jalan' : 'tidak aktif', null, null, s.services.openclash === 'aktif' ? '' : 'dim');
+  html += card('Tailscale', s.services.tailscale, s.services.tailscale === 'aktif' ? 'layanan jalan' : 'tidak aktif', null, null, s.services.tailscale === 'aktif' ? 'ok' : 'dim');
+  html += card('OpenClash', s.services.openclash, s.services.openclash === 'aktif' ? 'proxy jalan' : 'tidak aktif', null, null, s.services.openclash === 'aktif' ? 'ok' : 'dim');
 
   $('cards').innerHTML = html;
 }
