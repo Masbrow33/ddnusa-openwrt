@@ -82,18 +82,36 @@ async function ubusCall(sid, obj, method, args) {
   return j.result ? j.result[1] : null;
 }
 
-async function login(user, pass) {
-  const res = await ubusCall('00000000000000000000000000000000', 'session', 'login', { username: user, password: pass });
-  if (!res || !res.ubus_rpc_session) throw new Error('login gagal');
-  sessionStorage.setItem('ddnusa_sid', res.ubus_rpc_session);
-  return res.ubus_rpc_session;
+function getSid() {
+  return sessionStorage.getItem('ddnusa_sid') || localStorage.getItem('ddnusa_sid');
+}
+function clearSid() {
+  sessionStorage.removeItem('ddnusa_sid');
+  localStorage.removeItem('ddnusa_sid');
+}
+
+function showLoginCta() {
+  const cta = $('login-cta');
+  if (cta) cta.innerHTML = '<a class="btn" href="/panel/login.html">Masuk sebagai admin</a>';
+}
+
+function showLogout() {
+  const cta = $('login-cta');
+  if (!cta) return;
+  cta.innerHTML = '<a class="btn ghost" href="#" id="logout-btn">Keluar</a>';
+  $('logout-btn').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    clearSid();
+    $('clients').textContent = 'Masuk sebagai admin untuk melihat daftar perangkat.';
+    showLoginCta();
+  });
 }
 
 async function loadClients(sid) {
   const d = await ubusCall(sid, 'luci-rpc', 'getDHCPLeases', { family: 0 });
   const leases = (d && d.dhcp_leases) || [];
   const box = $('clients');
-  if (!leases.length) { box.textContent = 'Belum ada perangkat yang mengambil DHCP.'; return; }
+  if (!leases.length) { box.textContent = 'Belum ada perangkat yang mengambil DHCP.'; showLogout(); return; }
   let t = '<table><thead><tr><th>Nama</th><th>IP</th><th>MAC</th></tr></thead><tbody>';
   leases.sort((a, b) => String(a.ipaddr).localeCompare(String(b.ipaddr)));
   for (const l of leases) {
@@ -101,7 +119,7 @@ async function loadClients(sid) {
          '</td><td class="mono">' + (l.macaddr || '-') + '</td></tr>';
   }
   box.innerHTML = t + '</tbody></table>';
-  $('login-form').style.display = 'none';
+  showLogout();
 }
 
 async function refresh() {
@@ -111,22 +129,12 @@ async function refresh() {
   } catch (e) {
     $('hostline').textContent = 'status tidak terbaca: ' + e.message;
   }
-  const sid = sessionStorage.getItem('ddnusa_sid');
-  if (sid) { try { await loadClients(sid); } catch (e) { sessionStorage.removeItem('ddnusa_sid'); } }
-}
-
-$('login-form').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  $('login-msg').textContent = 'memeriksa…';
-  try {
-    const sid = await login($('u').value, $('p').value);
-    $('login-msg').textContent = '';
-    $('p').value = '';
-    await loadClients(sid);
-  } catch (e) {
-    $('login-msg').textContent = 'Gagal: ' + e.message;
+  const sid = getSid();
+  if (sid) {
+    try { await loadClients(sid); }
+    catch (e) { clearSid(); showLoginCta(); }
   }
-});
+}
 
 refresh();
 setInterval(refresh, 10000);

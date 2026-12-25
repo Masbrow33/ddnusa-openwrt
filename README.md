@@ -9,6 +9,8 @@ dengan **ImageBuilder resmi OpenWrt** di GitHub Actions (runner x86_64).
 - Paket tambahan: `luci-ssl`, `luci-theme-material`, `tailscale`, `htop`, `nano`, `curl`, `jq`
 - **Panel ddnusa** di `/` (halaman depan, mobile-first) — status router, RAM, suhu,
   penyimpanan, umur eMMC, WAN, Tailscale/OpenClash; daftar perangkat lewat login admin
+- **Halaman login** `/panel/login.html` (gaya glassmorphism: gradient biru→mint, kartu kaca,
+  ikon field, Ingat saya, Lupa kata sandi?, tombol LOGIN) — sesi via `/ubus`
 - LuCI tetap ada di `/cgi-bin/luci/` (tema Material), ditambah menu **ddnusa** di sidebar
 - Branding: `/etc/banner`, `/etc/openwrt_release` (`ddnusa OpenWrt 24.10.8 ...`), logo ddnusa
 - Hostname bawaan `ddnusa-wrt`, zona waktu `Asia/Jakarta`
@@ -41,7 +43,7 @@ files/                      # disalin ke rootfs saat build (FILES=)
   etc/uci-defaults/99-ddnusa-defaults
   usr/share/luci/menu.d/ddnusa-panel.json
   www/index.html            # panel ddnusa
-  www/panel/{app.js,style.css,logo.png}
+  www/panel/{app.js,style.css,login.html,logo.png}
   www/cgi-bin/ddnusa-status # JSON status publik (tanpa data klien)
   www/luci-static/resources/view/ddnusa/panel.js
 ```

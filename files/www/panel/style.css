@@ -60,6 +60,7 @@ main{position:relative;z-index:1}
 .clients td{padding:5px 6px;border-bottom:1px solid rgba(37,43,58,.55)}
 .clients td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--dim2)}
 .login{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cta{margin-top:10px}
 .login input{
   min-width:0;background:#0a0d13;border:1px solid #30384a;color:var(--txt);
   border-radius:9px;padding:9px 11px;font-size:13px;

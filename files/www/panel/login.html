@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk · ddnusa OpenWrt</title>
+<link rel="icon" href="/panel/logo.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  background:linear-gradient(160deg,#1d3a7a 0%,#2f5f96 30%,#4e8bb8 55%,#63d8c4 100%);
+  display:flex;align-items:center;justify-content:center;padding:22px;
+  min-height:100dvh;position:relative;overflow:hidden;color:#fff;
+}
+/* bulatan cahaya lembut di belakang kartu */
+body::before,body::after{
+  content:"";position:absolute;border-radius:50%;filter:blur(10px);pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%);
+}
+body::before{width:340px;height:340px;top:-90px;left:-70px}
+body::after{width:420px;height:420px;bottom:-140px;right:-110px;background:radial-gradient(circle,rgba(123,235,216,.35),transparent 70%)}
+
+.card{
+  position:relative;z-index:1;width:100%;max-width:380px;
+  background:rgba(255,255,255,.30);
+  border:1px solid rgba(255,255,255,.42);
+  border-radius:22px;
+  padding:34px 30px 32px;
+  box-shadow:0 18px 40px rgba(10,35,70,.28), inset 0 1px 0 rgba(255,255,255,.45);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+  backdrop-filter:blur(18px) saturate(1.25);
+  text-align:center;
+}
+.logo{height:40px;width:auto;margin:0 auto 14px;display:block}
+h1{font-size:30px;font-weight:400;letter-spacing:.3px;color:#fff;margin-bottom:4px}
+.sub{font-size:12.5px;color:rgba(255,255,255,.85);margin-bottom:26px}
+
+.field{position:relative;margin-bottom:16px;text-align:left}
+.field svg{
+  position:absolute;left:13px;top:50%;transform:translateY(-50%);
+  width:19px;height:19px;fill:#9aa2ae;pointer-events:none;
+}
+.field input{
+  width:100%;height:46px;border:none;outline:none;border-radius:8px;
+  background:#fff;color:#1d2733;font-size:14.5px;
+  padding:0 14px 0 42px;
+  box-shadow:0 1px 2px rgba(10,35,70,.10);
+}
+.field input::placeholder{color:#a8b0ba}
+.field input:focus{box-shadow:0 0 0 3px rgba(71,114,159,.35)}
+
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:2px 0 24px;font-size:11.5px;
+}
+.remember{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.92);cursor:pointer;user-select:none}
+.remember input{
+  appearance:none;-webkit-appearance:none;width:15px;height:15px;border-radius:3px;
+  border:1px solid rgba(255,255,255,.85);background:transparent;display:grid;place-content:center;cursor:pointer;
+}
+.remember input:checked{background:#fff}
+.remember input:checked::after{content:"";width:8px;height:5px;border-left:2px solid #2f5f96;border-bottom:2px solid #2f5f96;transform:rotate(-45deg) translate(1px,-1px)}
+.forgot{color:rgba(255,255,255,.92);text-decoration:none}
+.forgot:hover{text-decoration:underline}
+
+button{
+  width:62%;min-width:150px;height:46px;border:none;border-radius:8px;
+  background:#47729f;color:#fff;font-size:16px;letter-spacing:.6px;
+  cursor:pointer;transition:background .15s;
+}
+button:hover{background:#3f6893}
+button:disabled{opacity:.7;cursor:default}
+
+.msg{min-height:18px;margin-top:14px;font-size:12.5px;color:#ffe2e2}
+.msg.ok{color:#eafff6}
+.back{display:inline-block;margin-top:16px;font-size:12px;color:rgba(255,255,255,.85);text-decoration:none}
+.back:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="on">
+  <img class="logo" src="/panel/logo.png" alt="ddnusa">
+  <h1>Masuk</h1>
+  <div class="sub">Panel admin · ddnusa OpenWrt</div>
+
+  <div class="field">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5z"/></svg>
+    <input id="u" name="username" placeholder="Nama pengguna" value="root" autocomplete="username" required>
+  </div>
+
+  <div class="field">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V7zm2 10a1.6 1.6 0 1 1 1.6-1.6A1.6 1.6 0 0 1 12 17z"/></svg>
+    <input id="p" name="password" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+  </div>
+
+  <div class="row">
+    <label class="remember"><input type="checkbox" id="r"> Ingat saya</label>
+    <a class="forgot" href="/cgi-bin/luci/" title="Pakai kata sandi root router; ubah lewat LuCI → System → Administration">Lupa kata sandi?</a>
+  </div>
+
+  <button type="submit" id="b">LOGIN</button>
+  <div class="msg" id="m"></div>
+  <a class="back" href="/">← kembali ke panel</a>
+</form>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+// kalau sudah punya sesi, langsung ke panel
+if (sessionStorage.getItem('ddnusa_sid') || localStorage.getItem('ddnusa_sid')) {
+  location.replace('/');
+}
+
+async function ubusLogin(user, pass) {
+  const r = await fetch('/ubus', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'call',
+      params: ['00000000000000000000000000000000', 'session', 'login', { username: user, password: pass }] })
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || 'ubus error');
+  if (!j.result || j.result[0] !== 0) throw new Error('kredensial salah');
+  return j.result[1] && j.result[1].ubus_rpc_session;
+}
+
+$('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('b').disabled = true;
+  $('m').className = 'msg';
+  $('m').textContent = 'memeriksa…';
+  try {
+    const sid = await ubusLogin($('u').value.trim(), $('p').value);
+    if (!sid) throw new Error('sesi tidak didapat');
+    if ($('r').checked) {
+      localStorage.setItem('ddnusa_sid', sid);
+      sessionStorage.removeItem('ddnusa_sid');
+    } else {
+      sessionStorage.setItem('ddnusa_sid', sid);
+      localStorage.removeItem('ddnusa_sid');
+    }
+    $('m').className = 'msg ok';
+    $('m').textContent = 'berhasil, membuka panel…';
+    location.replace('/');
+  } catch (e) {
+    $('b').disabled = false;
+    $('m').textContent = 'Gagal masuk: ' + e.message;
+  }
+});
+</script>
+</body>
+</html>
