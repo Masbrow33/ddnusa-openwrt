@@ -29,9 +29,9 @@ function emmcWear(life) {
   return { label: lo + '–' + hi + '%', pct: (lo + hi) / 2, note: 'pemakaian umur eMMC' };
 }
 
-function card(title, big, small, barPct, barText) {
+function card(title, big, small, barPct, barText, cls) {
   return '<div class="card"><h3>' + title + '</h3>' +
-    '<div class="big">' + big + '</div>' +
+    '<div class="big ' + (cls || '') + '">' + big + '</div>' +
     (small ? '<div class="small">' + small + '</div>' : '') +
     (barPct != null ? '<div class="bar ' + barClass(barPct) + '"><i style="width:' + barPct + '%"></i></div>' : '') +
     (barText ? '<div class="small">' + barText + '</div>' : '') +
@@ -54,14 +54,14 @@ function render(s) {
 
   let html = '';
   html += card('Uptime', fmtUptime(s.uptime), 'beban ' + s.load.map(x => x.toFixed(2)).join(' / '));
-  html += card('Suhu', temp.toFixed(0) + ' °C', temp >= 75 ? 'panas' : 'normal');
+  html += card('Suhu', temp.toFixed(0) + ' °C', temp <= 0 ? 'tidak ada sensor' : (temp >= 75 ? 'panas' : 'normal'), null, null, temp >= 75 ? 'warn' : (temp <= 0 ? 'dim' : ''));
   html += card('RAM', memPct + '%', fmtBytes(memUsed) + ' dari ' + fmtBytes(s.mem.total), memPct);
   html += card('Penyimpanan', rootPct + '%', fmtBytes(rootUsed) + ' dari ' + fmtBytes(s.root.total), rootPct);
-  html += card('Umur eMMC', wear.label, wear.note, wear.pct);
+  html += card('Umur eMMC', wear.label, wear.note, wear.pct, null, wear.label === '–' ? 'dim' : '');
   html += card('WAN', s.wan.up ? (s.wan.ip || 'tersambung') : 'terputus',
-               s.wan.up ? 'proto ' + (s.wan.proto || '-') : 'tidak ada koneksi');
-  html += card('Tailscale', s.services.tailscale, s.services.tailscale === 'aktif' ? 'terhubung' : 'tidak aktif');
-  html += card('OpenClash', s.services.openclash, s.services.openclash === 'aktif' ? 'proxy jalan' : 'tidak aktif');
+               s.wan.up ? 'proto ' + (s.wan.proto || '-') : 'tidak ada koneksi', null, null, s.wan.up ? '' : 'bad');
+  html += card('Tailscale', s.services.tailscale, s.services.tailscale === 'aktif' ? 'layanan jalan' : 'tidak aktif', null, null, s.services.tailscale === 'aktif' ? '' : 'dim');
+  html += card('OpenClash', s.services.openclash, s.services.openclash === 'aktif' ? 'proxy jalan' : 'tidak aktif', null, null, s.services.openclash === 'aktif' ? '' : 'dim');
 
   $('cards').innerHTML = html;
 }

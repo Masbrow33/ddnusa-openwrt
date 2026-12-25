@@ -40,7 +40,7 @@ jq -n \
     uptime:   ($info.uptime // 0),
     load:     [($info.load[0] // 0) / 65536, ($info.load[1] // 0) / 65536, ($info.load[2] // 0) / 65536],
     mem:      { total: ($info.memory.total // 0), available: ($info.memory.available // 0) },
-    root:     { total: ($info.root.total // 0), free: ($info.root.free // 0) },
+    root:     { total: (($info.root.total // 0) * 1024), free: (($info.root.free // 0) * 1024) },
     temp_c:   (($temp | tonumber) / 1000),
     emmc:     { life: $life, pre_eol: $eol },
     clients:  $clients,
