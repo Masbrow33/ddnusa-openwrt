@@ -1,0 +1,49 @@
+#!/bin/sh
+# ddnusa OpenWrt — status publik (tanpa data sensitif)
+# Output: JSON untuk panel /index.html. Tidak butuh login; tidak memuat
+# daftar klien/MAC/IP perangkat (itu lewat /ubus setelah login admin).
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+
+BOARD=$(ubus call system board 2>/dev/null || echo '{}')
+INFO=$(ubus call system info 2>/dev/null || echo '{}')
+WAN=$(ubus call network.interface.wan status 2>/dev/null || echo '{}')
+
+TEMP=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+LIFE=$(cat /sys/block/mmcblk2/device/life_time 2>/dev/null | tr '\n' ' ')
+EOL=$(cat /sys/block/mmcblk2/device/pre_eol_info 2>/dev/null)
+CLIENTS=$(wc -l < /tmp/dhcp.leases 2>/dev/null | tr -d ' ')
+[ -z "$CLIENTS" ] && CLIENTS=0
+
+TS="mati"
+pgrep -f tailscaled >/dev/null 2>&1 && TS="aktif"
+CLASH="tidak ada"
+if [ -x /etc/init.d/openclash ]; then
+  pgrep -f "clash" >/dev/null 2>&1 && CLASH="aktif" || CLASH="mati"
+fi
+
+jq -n \
+  --argjson board "$BOARD" \
+  --argjson info "$INFO" \
+  --argjson wan "$WAN" \
+  --arg temp "$TEMP" \
+  --arg life "$LIFE" \
+  --arg eol "$EOL" \
+  --argjson clients "$CLIENTS" \
+  --arg ts "$TS" \
+  --arg clash "$CLASH" \
+  '{
+    hostname: ($board.hostname // "?"),
+    model:    ($board.model // "?"),
+    board:    ($board.board_name // "?"),
+    kernel:   ($board.kernel // "?"),
+    release:  ($board.release.description // "ddnusa OpenWrt"),
+    uptime:   ($info.uptime // 0),
+    load:     [($info.load[0] // 0) / 65536, ($info.load[1] // 0) / 65536, ($info.load[2] // 0) / 65536],
+    mem:      { total: ($info.memory.total // 0), available: ($info.memory.available // 0) },
+    root:     { total: ($info.root.total // 0), free: ($info.root.free // 0) },
+    temp_c:   (($temp | tonumber) / 1000),
+    emmc:     { life: $life, pre_eol: $eol },
+    clients:  $clients,
+    services: { tailscale: $ts, openclash: $clash },
+    wan:      { up: (($wan.up // false) == true), ip: ($wan["ipv4-address"][0].address // ""), proto: ($wan.proto // "") }
+  }'

@@ -1,14 +1,14 @@
-name: Build OpenWrt Image
+name: Build ddnusa OpenWrt
 
 on:
   workflow_dispatch:
     inputs:
       owrt_version:
-        description: "OpenWrt release version"
+        description: "Versi rilis OpenWrt"
         default: "24.10.8"
         required: true
       target:
-        description: "Target (e.g. armsr/armv8, ramips/mt7621)"
+        description: "Target (mis. armsr/armv8, ramips/mt7621)"
         default: "armsr/armv8"
         required: true
       profile:
@@ -16,15 +16,15 @@ on:
         default: "generic"
         required: true
       packages:
-        description: "Extra packages (space separated)"
-        default: "luci-ssl luci-app-openclash tailscale htop nano curl"
+        description: "Paket tambahan (pisah spasi)"
+        default: "luci-ssl luci-theme-material tailscale htop nano curl jq"
         required: false
       image_name:
-        description: "Extra image name suffix"
-        default: "b860h"
+        description: "Akhiran nama file image"
+        default: "ddnusa"
         required: false
       rootfs_size:
-        description: "Rootfs partition size in MB (empty = default)"
+        description: "Ukuran partisi rootfs dalam MB (kosong = bawaan)"
         default: ""
         required: false
 
@@ -36,19 +36,22 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - name: Show runner info
+      - name: Ambil repo (untuk folder files/)
+        uses: actions/checkout@v4
+
+      - name: Info runner
         run: |
           uname -m
           nproc
           df -h /
 
-      - name: Install prerequisites
+      - name: Pasang prasyarat
         run: |
           sudo apt-get update
           sudo apt-get install -y zstd build-essential libncurses-dev gawk \
             git unzip rsync python3 wget ca-certificates file
 
-      - name: Download ImageBuilder
+      - name: Unduh ImageBuilder
         env:
           V: ${{ inputs.owrt_version }}
           T: ${{ inputs.target }}
@@ -56,7 +59,7 @@ jobs:
           set -euo pipefail
           ARCH=$(uname -m)
           BASE="https://downloads.openwrt.org/releases/${V}/targets/${T}"
-          FILE=$(curl -fsSL "$BASE/" | grep -oE "openwrt-imagebuilder-${V}-[^\"]*Linux-${ARCH}\.tar\.zst" | head -1)
+          FILE=$(curl -fsSL "$BASE/" | grep -oE "openwrt-imagebuilder-${V}-[^\\"]*Linux-${ARCH}\.tar\.zst" | head -1)
           if [ -z "$FILE" ]; then
             echo "::error::ImageBuilder untuk target ${T} versi ${V} (${ARCH}) tidak ditemukan"
             curl -fsSL "$BASE/" | grep -oE 'openwrt-imagebuilder[^"<]*' | sort -u
@@ -70,7 +73,7 @@ jobs:
           echo "IB=$IB" >> "$GITHUB_ENV"
           du -sh "$IB"
 
-      - name: Patch ImageBuilder bug
+      - name: Patch bug ImageBuilder
         run: |
           set -euo pipefail
           cd "$IB"
@@ -82,14 +85,13 @@ jobs:
           fi
           sed -n "96,97p" include/rootfs.mk
 
-      - name: Validate packages
+      - name: Validasi paket
         env:
           PKGS: ${{ inputs.packages }}
         run: |
           set -euo pipefail
           cd "$IB"
           : > /tmp/available.txt
-          # ambil URL feed dari repositories.conf (bentuk: src/gz nama URL) lalu tambahkan /Packages
           awk "/^[[:space:]]*src\/gz/ {print \$3 \"/Packages\"}" repositories.conf | sort -u > /tmp/feeds.txt
           echo "feed yang dibaca:"
           cat /tmp/feeds.txt
@@ -116,10 +118,18 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           NAME: ${{ inputs.image_name }}
           ROOTFS: ${{ inputs.rootfs_size }}
+          V: ${{ inputs.owrt_version }}
         run: |
           set -euo pipefail
           cd "$IB"
-          ARGS=(image PROFILE="$PROFILE" EXTRA_IMAGE_NAME="$NAME" BIN_DIR="$PWD/out")
+          # salin branding + panel ddnusa ke rootfs
+          rm -rf files && cp -r "$GITHUB_WORKSPACE/files" ./files
+          find files -type f -exec chmod 644 {} +
+          chmod 755 files/www/cgi-bin/ddnusa-status files/etc/uci-defaults/99-ddnusa-defaults
+          find files -type d -exec chmod 755 {} +
+          echo "file kustom:"; find files -type f | sort
+
+          ARGS=(image PROFILE="$PROFILE" EXTRA_IMAGE_NAME="$NAME" BIN_DIR="$PWD/out" FILES="$PWD/files")
           if [ -n "${PKGS:-}" ]; then
             ARGS+=(PACKAGES="$PKGS")
           fi
@@ -130,10 +140,25 @@ jobs:
           echo "=== hasil build ==="
           ls -lh out/
 
-      - name: Upload artifacts
+      - name: Ganti nama file + checksum
+        env:
+          V: ${{ inputs.owrt_version }}
+          NAME: ${{ inputs.image_name }}
+        run: |
+          set -euo pipefail
+          cd "$IB/out"
+          for f in openwrt-${V}-${NAME}-*; do
+            [ -e "$f" ] || continue
+            mv "$f" "ddnusa-openwrt-${V}-${f#openwrt-${V}-${NAME}-}"
+          done
+          rm -f sha256sums
+          sha256sum ddnusa-openwrt-* > sha256sums
+          ls -lh
+
+      - name: Unggah artifact
         uses: actions/upload-artifact@v4
         with:
-          name: openwrt-${{ inputs.image_name }}-${{ inputs.owrt_version }}
+          name: ddnusa-openwrt-${{ inputs.image_name }}-${{ inputs.owrt_version }}
           path: |
             ${{ env.IB }}out/*.img.gz
             ${{ env.IB }}out/*.itb

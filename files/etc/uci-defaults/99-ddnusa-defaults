@@ -1,0 +1,8 @@
+#!/bin/sh
+# ddnusa OpenWrt — pengaturan awal (jalan sekali saat boot pertama)
+uci -q set luci.main.mediaurlbase='/luci-static/material'
+uci -q commit luci
+
+chmod 755 /www/cgi-bin/ddnusa-status 2>/dev/null
+
+exit 0

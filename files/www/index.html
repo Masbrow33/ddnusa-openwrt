@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ddnusa OpenWrt</title>
+<link rel="icon" href="/panel/logo.png">
+<link rel="stylesheet" href="/panel/style.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="/panel/logo.png" alt="ddnusa">
+  <div class="who">
+    <div class="brand">ddnusa <b>OpenWrt</b></div>
+    <div class="sub" id="hostline">memuat…</div>
+  </div>
+  <a class="btn ghost" href="/cgi-bin/luci/">Admin</a>
+</header>
+
+<main>
+  <section class="cards" id="cards"></section>
+
+  <section class="card wide">
+    <div class="row">
+      <h2>Perangkat terhubung</h2>
+      <span class="pill" id="client-count">–</span>
+    </div>
+    <div id="clients" class="clients">Masuk sebagai admin untuk melihat daftar perangkat.</div>
+    <form id="login-form" class="login" autocomplete="off">
+      <input id="u" name="u" placeholder="Nama pengguna" value="root" autocomplete="username">
+      <input id="p" name="p" type="password" placeholder="Kata sandi router" autocomplete="current-password">
+      <button type="submit" class="btn">Masuk</button>
+      <span id="login-msg" class="msg"></span>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <span id="foot-left">ddnusa OpenWrt</span>
+  <span id="foot-right"></span>
+</footer>
+<script src="/panel/app.js"></script>
+</body>
+</html>
